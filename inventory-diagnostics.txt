@@ -1,0 +1,316 @@
+﻿========================================
+FILE: 20261123000000_payment_settings.sql
+LINE: 42
+REVOKE ALL ON public.payment_settings FROM anon, authenticated;
+REVOKE ALL ON public.payment_bank_accounts FROM anon, authenticated;
+
+-- Customer-safe, read-only view of active payment instructions.
+-- The function is SECURITY DEFINER to avoid exposing direct table access.
+CREATE OR REPLACE FUNCTION public.get_customer_payment_options(p_branch_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_settings public.payment_settings%ROWTYPE;
+  v_accounts jsonb;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.branch_id = p_branch_id AND o.customer_id = auth.uid())
+     AND NOT EXISTS (SELECT 1 FROM public.bookings b WHERE b.branch_id = p_branch_id AND b.customer_id = auth.uid())
+     AND NOT public.has_permission('settings.manage', p_branch_id) THEN
+========================================
+FILE: 20261123000000_payment_settings.sql
+LINE: 80
+    'bank_accounts', v_accounts
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_admin_payment_settings(p_branch_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_settings public.payment_settings%ROWTYPE;
+  v_accounts jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_permission('settings.manage', p_branch_id) THEN
+    RAISE EXCEPTION 'Payment settings access denied';
+  END IF;
+  SELECT * INTO v_settings FROM public.payment_settings WHERE branch_id = p_branch_id;
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', a.id, 'bank_name', a.bank_name, 'account_name', a.account_name,
+========================================
+FILE: 20261123000000_payment_settings.sql
+LINE: 108
+    'bank_accounts', v_accounts
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.save_payment_settings(
+  p_branch_id uuid, p_bank_transfer_enabled boolean, p_cash_enabled boolean,
+  p_cash_instructions text
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_permission('settings.manage', p_branch_id) THEN
+    RAISE EXCEPTION 'Payment settings access denied';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_branch_id::text, 9183));
+  IF p_bank_transfer_enabled AND NOT EXISTS (
+    SELECT 1 FROM public.payment_bank_accounts
+    WHERE branch_id = p_branch_id AND is_active
+  ) THEN
+    RAISE EXCEPTION 'Add an active bank account before enabling transfers';
+========================================
+FILE: 20261123000000_payment_settings.sql
+LINE: 139
+    updated_by = excluded.updated_by,
+    updated_at = now();
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.save_payment_bank_account(
+  p_branch_id uuid, p_bank_name text, p_account_name text,
+  p_account_number text, p_is_active boolean DEFAULT true,
+  p_account_id uuid DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE v_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_permission('settings.manage', p_branch_id) THEN
+    RAISE EXCEPTION 'Payment settings access denied';
+  END IF;
+  IF p_account_number !~ '^[0-9]{10}$'
+     OR length(btrim(coalesce(p_bank_name, ''))) NOT BETWEEN 2 AND 120
+     OR length(btrim(coalesce(p_account_name, ''))) NOT BETWEEN 2 AND 160 THEN
+    RAISE EXCEPTION 'Invalid bank account details';
+========================================
+FILE: 20261123000000_payment_settings.sql
+LINE: 198
+
+-- Audit payment method configuration changes.
+DROP TRIGGER IF EXISTS enterprise_audit_trigger
+ON public.payment_settings;
+
+CREATE TRIGGER enterprise_audit_trigger
+AFTER INSERT OR UPDATE OR DELETE
+ON public.payment_settings
+FOR EACH ROW
+EXECUTE FUNCTION public.capture_audit_event();
+
+-- Audit receiving bank account changes.
+DROP TRIGGER IF EXISTS enterprise_audit_trigger
+ON public.payment_bank_accounts;
+
+CREATE TRIGGER enterprise_audit_trigger
+AFTER INSERT OR UPDATE OR DELETE
+ON public.payment_bank_accounts
+FOR EACH ROW
+EXECUTE FUNCTION public.capture_audit_event();
+
+========================================
+FILE: 20261123000000_payment_settings.sql
+LINE: 208
+
+-- Audit receiving bank account changes.
+DROP TRIGGER IF EXISTS enterprise_audit_trigger
+ON public.payment_bank_accounts;
+
+CREATE TRIGGER enterprise_audit_trigger
+AFTER INSERT OR UPDATE OR DELETE
+ON public.payment_bank_accounts
+FOR EACH ROW
+EXECUTE FUNCTION public.capture_audit_event();
+
+COMMIT;
+========================================
+FILE: 20261123010000_payment_claims.sql
+LINE: 27
+CREATE UNIQUE INDEX IF NOT EXISTS payment_claims_one_pending_order ON public.customer_payment_claims(order_id) WHERE status='pending' AND order_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS payment_claims_one_pending_booking ON public.customer_payment_claims(booking_id) WHERE status='pending' AND booking_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS payment_claims_branch_status_created ON public.customer_payment_claims(branch_id,status,created_at DESC);
+ALTER TABLE public.customer_payment_claims ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.customer_payment_claims FROM PUBLIC, anon, authenticated;
+CREATE OR REPLACE FUNCTION public.submit_customer_payment_claim(
+ p_kind text, p_reference text, p_method text, p_transaction_reference text DEFAULT NULL, p_customer_note text DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_user uuid := auth.uid(); v_order public.orders%ROWTYPE; v_booking public.bookings%ROWTYPE; v_id uuid; v_branch uuid; v_amount numeric; v_settings public.payment_settings%ROWTYPE;
+BEGIN
+ IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+ IF p_method NOT IN ('bank_transfer','cash') OR p_kind NOT IN ('order','booking') THEN RAISE EXCEPTION 'Invalid payment method or request type'; END IF;
+ IF p_kind='order' THEN
+   SELECT * INTO v_order FROM public.orders WHERE customer_id=v_user AND (order_number=p_reference OR id::text=p_reference) FOR UPDATE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Order not found'; END IF;
+   IF v_order.payment_status <> 'unpaid' OR v_order.status IN ('cancelled','expired') THEN RAISE EXCEPTION 'Order is not eligible for payment submission'; END IF;
+   v_branch:=v_order.branch_id; v_amount:=v_order.total_amount;
+ ELSE
+   SELECT * INTO v_booking FROM public.bookings WHERE customer_id=v_user AND (booking_number=p_reference OR id::text=p_reference) FOR UPDATE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'Booking not found'; END IF;
+   IF v_booking.payment_status <> 'unpaid' OR v_booking.status IN ('cancelled','expired') THEN RAISE EXCEPTION 'Booking is not eligible for payment submission'; END IF;
+========================================
+FILE: 20261123010000_payment_claims.sql
+LINE: 55
+ INSERT INTO public.customer_payment_claims(customer_id,branch_id,order_id,booking_id,method,transaction_reference,customer_note,amount)
+ VALUES(v_user,v_branch,CASE WHEN p_kind='order' THEN v_order.id ELSE NULL END,CASE WHEN p_kind='booking' THEN v_booking.id ELSE NULL END,p_method,nullif(btrim(coalesce(p_transaction_reference,'')),''),nullif(btrim(coalesce(p_customer_note,'')),''),v_amount)
+ RETURNING id INTO v_id;
+ RETURN v_id;
+END; $$;
+CREATE OR REPLACE FUNCTION public.get_my_payment_claims() RETURNS TABLE(id uuid, kind text, reference text, method text, transaction_reference text, amount numeric, status text, review_note text, created_at timestamptz)
+LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ SELECT c.id, CASE WHEN c.order_id IS NOT NULL THEN 'order' ELSE 'booking' END,
+ COALESCE(o.order_number,b.booking_number),c.method,c.transaction_reference,c.amount,c.status,c.review_note,c.created_at
+ FROM public.customer_payment_claims c
+ LEFT JOIN public.orders o ON o.id=c.order_id
+ LEFT JOIN public.bookings b ON b.id=c.booking_id
+ WHERE c.customer_id=auth.uid() ORDER BY c.created_at DESC LIMIT 100;
+$$;
+CREATE OR REPLACE FUNCTION public.get_staff_payment_claims() RETURNS TABLE(id uuid, branch_id uuid, kind text, reference text, method text, transaction_reference text, customer_note text, amount numeric, status text, created_at timestamptz)
+LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ SELECT c.id,c.branch_id,CASE WHEN c.order_id IS NOT NULL THEN 'order' ELSE 'booking' END,
+ COALESCE(o.order_number,b.booking_number),c.method,c.transaction_reference,c.customer_note,c.amount,c.status,c.created_at
+ FROM public.customer_payment_claims c
+ LEFT JOIN public.orders o ON o.id=c.order_id
+ LEFT JOIN public.bookings b ON b.id=c.booking_id
+========================================
+FILE: 20261123010000_payment_claims.sql
+LINE: 64
+ FROM public.customer_payment_claims c
+ LEFT JOIN public.orders o ON o.id=c.order_id
+ LEFT JOIN public.bookings b ON b.id=c.booking_id
+ WHERE c.customer_id=auth.uid() ORDER BY c.created_at DESC LIMIT 100;
+$$;
+CREATE OR REPLACE FUNCTION public.get_staff_payment_claims() RETURNS TABLE(id uuid, branch_id uuid, kind text, reference text, method text, transaction_reference text, customer_note text, amount numeric, status text, created_at timestamptz)
+LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ SELECT c.id,c.branch_id,CASE WHEN c.order_id IS NOT NULL THEN 'order' ELSE 'booking' END,
+ COALESCE(o.order_number,b.booking_number),c.method,c.transaction_reference,c.customer_note,c.amount,c.status,c.created_at
+ FROM public.customer_payment_claims c
+ LEFT JOIN public.orders o ON o.id=c.order_id
+ LEFT JOIN public.bookings b ON b.id=c.booking_id
+ WHERE auth.uid() IS NOT NULL AND public.has_permission('payments.verify',c.branch_id)
+ ORDER BY c.created_at DESC LIMIT 200;
+$$;
+REVOKE ALL ON FUNCTION public.submit_customer_payment_claim(text,text,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_my_payment_claims() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_staff_payment_claims() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_customer_payment_claim(text,text,text,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_payment_claims() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_staff_payment_claims() TO authenticated;
+========================================
+FILE: 20261123020000_review_payment_claims.sql
+LINE: 4
+-- Run only after the customer_payment_claims migration and after reviewing on staging.
+-- Approval delegates to the existing verify_customer_payment function.
+BEGIN;
+CREATE OR REPLACE FUNCTION public.review_customer_payment_claim(
+  p_claim_id uuid, p_decision text, p_review_note text DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_claim public.customer_payment_claims%ROWTYPE;
+  v_payment_id uuid;
+  v_note text := nullif(btrim(coalesce(p_review_note,'')), '');
+BEGIN
+  IF auth.uid() IS NULL OR p_claim_id IS NULL OR p_decision NOT IN ('approved','rejected') THEN
+    RAISE EXCEPTION 'Invalid review request';
+  END IF;
+  IF length(coalesce(p_review_note,'')) > 1000 THEN RAISE EXCEPTION 'Review note is too long'; END IF;
+  SELECT * INTO v_claim FROM public.customer_payment_claims WHERE id = p_claim_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Payment submission not found'; END IF;
+  IF NOT public.has_permission('payments.verify', v_claim.branch_id) THEN
+========================================
+FILE: 20261123030000_payment_notifications_history.sql
+LINE: 6
+-- Apply after the customer-payment-claims and review-payment-claims migrations.
+-- Uses existing enqueue_notification and notify_customer_event infrastructure.
+BEGIN;
+
+-- Customer-only payment history: no direct SELECT privilege on payments required.
+CREATE OR REPLACE FUNCTION public.get_my_verified_payments()
+RETURNS TABLE(payment_id uuid, kind text, reference text, amount numeric, currency text,
+              payment_method text, payment_reference text, verified_at timestamptz)
+LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  SELECT p.id,
+         CASE WHEN p.order_id IS NOT NULL THEN 'order'
+              WHEN p.booking_id IS NOT NULL THEN 'booking'
+              ELSE 'other' END,
+         COALESCE(o.order_number, b.booking_number, p.id::text),
+         p.amount, btrim(p.currency::text), p.payment_method, p.payment_reference,
+         COALESCE(p.verified_at, p.created_at)
+  FROM public.payments p
+  LEFT JOIN public.orders o ON o.id = p.order_id
+  LEFT JOIN public.bookings b ON b.id = p.booking_id
+  WHERE auth.uid() IS NOT NULL AND p.customer_id = auth.uid()
+    AND (p.order_id IS NOT NULL OR p.booking_id IS NOT NULL)
+========================================
+FILE: 20261123030000_payment_notifications_history.sql
+LINE: 30
+REVOKE ALL ON FUNCTION public.get_my_verified_payments() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_verified_payments() TO authenticated;
+
+-- Claims notifications: customer acknowledgment, branch staff alert, customer rejection.
+-- Approved payments are notified by the existing payments -> notify_customer_event trigger.
+CREATE OR REPLACE FUNCTION public.notify_payment_claim_event()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_reference text;
+  v_staff record;
+  v_kind text;
+BEGIN
+  v_kind := CASE WHEN NEW.order_id IS NOT NULL THEN 'order' ELSE 'booking' END;
+  IF NEW.order_id IS NOT NULL THEN
+    SELECT order_number INTO v_reference FROM public.orders WHERE id = NEW.order_id;
+  ELSE
+    SELECT booking_number INTO v_reference FROM public.bookings WHERE id = NEW.booking_id;
+  END IF;
+  v_reference := COALESCE(v_reference, NEW.id::text);
+
+  IF TG_OP = 'INSERT' THEN
+========================================
+FILE: 20261123030000_payment_notifications_history.sql
+LINE: 79
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_payment_claim_event ON public.customer_payment_claims;
+CREATE TRIGGER trg_notify_payment_claim_event
+AFTER INSERT OR UPDATE OF status ON public.customer_payment_claims
+FOR EACH ROW EXECUTE FUNCTION public.notify_payment_claim_event();
+
+-- Ensure existing payment verified notification function is attached to payments.
+-- Do not create a second trigger if it is already attached under another name.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_proc f ON f.oid = t.tgfoid
+    WHERE n.nspname = 'public' AND c.relname = 'payments'
+      AND f.proname = 'notify_customer_event' AND NOT t.tgisinternal
+      AND (t.tgtype & 4) = 4
+========================================
+FILE: 20261123030000_payment_notifications_history.sql
+LINE: 96
+    JOIN pg_proc f ON f.oid = t.tgfoid
+    WHERE n.nspname = 'public' AND c.relname = 'payments'
+      AND f.proname = 'notify_customer_event' AND NOT t.tgisinternal
+      AND (t.tgtype & 4) = 4
+  ) THEN
+    CREATE TRIGGER trg_notify_verified_payment_customer
+    AFTER INSERT ON public.payments
+    FOR EACH ROW EXECUTE FUNCTION public.notify_customer_event();
+  END IF;
+END;
+$$;
+COMMIT;

@@ -1,0 +1,1256 @@
+﻿=== .\src\lib\dashboard\operations.ts ===
+export type Field={key:string;label:string;kind:string;source:string};
+export type Operation={title:string;rpc:string;permission:string;fields:Field[];request:boolean};
+export const operations:Record<string,Operation[]> = {
+  "piggery": [
+    {
+      "title": "Register batch",
+      "rpc": "bff_create_batch",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_code",
+          "label": "Batch code",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_start_date",
+          "label": "Birth date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_population",
+          "label": "Initial population",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_breed",
+          "label": "Breed",
+          "kind": "optional",
+          "source": ""
+        },
+        {
+          "key": "p_kind",
+          "label": "Batch type",
+          "kind": "choice",
+          "source": "pig"
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Record mortality",
+      "rpc": "record_mortality",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_pig_batch_id",
+          "label": "Batch",
+          "kind": "select",
+          "source": "pig_batches"
+        },
+        {
+          "key": "p_quantity",
+          "label": "Number lost",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_mortality_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_cause",
+          "label": "Cause",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Record feed",
+      "rpc": "bff_record_feed",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_pig_batch_id",
+          "label": "Batch",
+          "kind": "select",
+          "source": "pig_batches"
+        },
+        {
+          "key": "p_feed_type",
+          "label": "Feed type",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_quantity_kg",
+          "label": "Feed (kg)",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_feeding_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Record weight",
+      "rpc": "bff_record_weight",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_pig_batch_id",
+          "label": "Batch",
+          "kind": "select",
+          "source": "pig_batches"
+        },
+        {
+          "key": "p_count",
+          "label": "Animals weighed",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_total_weight",
+          "label": "Total weight (kg)",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_measurement_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Record pig births",
+      "rpc": "bff_record_birth",
+      "permission": "production.manage",
+      "request": false,
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_parent_batch_id",
+          "label": "Parent batch",
+          "kind": "select",
+          "source": "pig_batches"
+        },
+        {
+          "key": "p_code",
+          "label": "Newborn batch code",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_birth_date",
+          "label": "Birth date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_live_births",
+          "label": "Live births",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_stillbirths",
+          "label": "Stillbirths",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ]
+    }
+  ],
+  "poultry": [
+    {
+      "title": "Register batch",
+      "rpc": "bff_create_batch",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_code",
+          "label": "Batch code",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_start_date",
+          "label": "Hatch date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_population",
+          "label": "Initial population",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_breed",
+          "label": "Breed",
+          "kind": "optional",
+          "source": ""
+        },
+        {
+          "key": "p_kind",
+          "label": "Batch type",
+          "kind": "choice",
+          "source": "broiler|layer"
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Record mortality",
+      "rpc": "record_mortality",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_poultry_batch_id",
+          "label": "Batch",
+          "kind": "select",
+          "source": "poultry_batches"
+        },
+        {
+          "key": "p_quantity",
+          "label": "Number lost",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_mortality_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_cause",
+          "label": "Cause",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Record feed",
+      "rpc": "bff_record_feed",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_poultry_batch_id",
+          "label": "Batch",
+          "kind": "select",
+          "source": "poultry_batches"
+        },
+        {
+          "key": "p_feed_type",
+          "label": "Feed type",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_quantity_kg",
+          "label": "Feed (kg)",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_feeding_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Record weight",
+      "rpc": "bff_record_weight",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_poultry_batch_id",
+          "label": "Batch",
+          "kind": "select",
+          "source": "poultry_batches"
+        },
+        {
+          "key": "p_count",
+          "label": "Animals weighed",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_total_weight",
+          "label": "Total weight (kg)",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_measurement_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Record egg production",
+      "rpc": "record_egg_production",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_batch_id",
+          "label": "Layer batch",
+          "kind": "select",
+          "source": "poultry_batches"
+        },
+        {
+          "key": "p_product_id",
+          "label": "Egg product",
+          "kind": "select",
+          "source": "products"
+        },
+        {
+          "key": "p_production_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_total_eggs",
+          "label": "Total eggs",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_damaged_eggs",
+          "label": "Damaged eggs",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": true
+    }
+  ],
+  "crops": [
+    {
+      "title": "Register planting cycle",
+      "rpc": "bff_create_cycle",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_code",
+          "label": "Cycle code",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_crop_name",
+          "label": "Crop",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_variety",
+          "label": "Variety",
+          "kind": "optional",
+          "source": ""
+        },
+        {
+          "key": "p_area",
+          "label": "Area (hectares)",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_planting_date",
+          "label": "Planting date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_expected_date",
+          "label": "Expected harvest",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Record harvest",
+      "rpc": "record_harvest",
+      "permission": "production.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_planting_cycle_id",
+          "label": "Planting cycle",
+          "kind": "select",
+          "source": "planting_cycles"
+        },
+        {
+          "key": "p_product_id",
+          "label": "Product",
+          "kind": "select",
+          "source": "products"
+        },
+        {
+          "key": "p_harvest_date",
+          "label": "Harvest date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_total_quantity",
+          "label": "Total quantity",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_damaged_quantity",
+          "label": "Damaged quantity",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_storage_location",
+          "label": "Storage location",
+          "kind": "optional",
+          "source": ""
+        },
+        {
+          "key": "p_notes",
+          "label": "Notes",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": true
+    }
+  ],
+  "finance": [
+    {
+      "title": "Record expense",
+      "rpc": "record_finance_entry",
+      "permission": "finance.expenses",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_record_type",
+          "label": "Record type",
+          "kind": "choice",
+          "source": "expense"
+        },
+        {
+          "key": "p_accounting_class",
+          "label": "Class",
+          "kind": "choice",
+          "source": "operating_expense|inventory_purchase|capital_expenditure"
+        },
+        {
+          "key": "p_amount",
+          "label": "Amount",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_description",
+          "label": "Description",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_transaction_date",
+          "label": "Date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_payment_method",
+          "label": "Payment method",
+          "kind": "choice",
+          "source": "cash|bank_transfer|pos"
+        },
+        {
+          "key": "p_expense_category_id",
+          "label": "Category",
+          "kind": "select",
+          "source": "expense_categories"
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Financial summary",
+      "rpc": "get_financial_summary",
+      "permission": "finance.view",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_start_date",
+          "label": "Start date",
+          "kind": "date",
+          "source": ""
+        },
+        {
+          "key": "p_end_date",
+          "label": "End date",
+          "kind": "date",
+          "source": ""
+        }
+      ],
+      "request": false
+    }
+  ],
+  "sales": [
+    {
+      "title": "Record direct sale",
+      "rpc": "create_direct_sale",
+      "permission": "sales.create",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_product_id",
+          "label": "Product",
+          "kind": "select",
+          "source": "products"
+        },
+        {
+          "key": "p_quantity",
+          "label": "Quantity",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_payment_method",
+          "label": "Payment method",
+          "kind": "choice",
+          "source": "cash|bank_transfer|pos"
+        },
+        {
+          "key": "p_payment_reference",
+          "label": "Payment reference",
+          "kind": "text",
+          "source": ""
+        }
+      ],
+      "request": true
+    }
+  ],
+  "orders": [
+    {
+      "title": "Verify payment",
+      "rpc": "verify_customer_payment",
+      "permission": "payments.verify",
+      "fields": [
+        {
+          "key": "p_order_id",
+          "label": "Record",
+          "kind": "select",
+          "source": "orders"
+        },
+        {
+          "key": "p_amount",
+          "label": "Amount",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_payment_method",
+          "label": "Payment method",
+          "kind": "choice",
+          "source": "cash|bank_transfer|pos"
+        },
+        {
+          "key": "p_payment_reference",
+          "label": "Payment reference",
+          "kind": "text",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Complete pickup order",
+      "rpc": "complete_customer_order",
+      "permission": "orders.manage",
+      "fields": [
+        {
+          "key": "p_order_id",
+          "label": "Order",
+          "kind": "select",
+          "source": "orders"
+        }
+      ],
+      "request": true
+    }
+  ],
+  "bookings": [
+    {
+      "title": "Verify payment",
+      "rpc": "verify_customer_payment",
+      "permission": "payments.verify",
+      "fields": [
+        {
+          "key": "p_booking_id",
+          "label": "Record",
+          "kind": "select",
+          "source": "bookings"
+        },
+        {
+          "key": "p_amount",
+          "label": "Amount",
+          "kind": "number",
+          "source": ""
+        },
+        {
+          "key": "p_payment_method",
+          "label": "Payment method",
+          "kind": "choice",
+          "source": "cash|bank_transfer|pos"
+        },
+        {
+          "key": "p_payment_reference",
+          "label": "Payment reference",
+          "kind": "text",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Allocate stock",
+      "rpc": "allocate_booking_stock",
+      "permission": "bookings.manage",
+      "fields": [
+        {
+          "key": "p_booking_id",
+          "label": "Booking",
+          "kind": "select",
+          "source": "bookings"
+        },
+        {
+          "key": "p_crates",
+          "label": "Crates",
+          "kind": "number",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Fulfill allocation",
+      "rpc": "fulfill_booking_allocation",
+      "permission": "bookings.manage",
+      "fields": [
+        {
+          "key": "p_allocation_id",
+          "label": "Allocation",
+          "kind": "select",
+          "source": "booking_allocations"
+        }
+      ],
+      "request": true
+    }
+  ],
+  "vehicles": [
+    {
+      "title": "Register vehicle",
+      "rpc": "register_vehicle",
+      "permission": "vehicles.manage",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_registration_number",
+          "label": "Registration",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_vehicle_name",
+          "label": "Vehicle name",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_vehicle_type",
+          "label": "Type",
+          "kind": "choice",
+          "source": "motorcycle|tricycle|car|van|pickup|truck|tractor|other"
+        },
+        {
+          "key": "p_fuel_type",
+          "label": "Fuel",
+          "kind": "choice",
+          "source": "petrol|diesel|electric|hybrid|other"
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Schedule maintenance",
+      "rpc": "schedule_vehicle_maintenance",
+      "permission": "vehicles.maintenance",
+      "fields": [
+        {
+          "key": "p_vehicle_id",
+          "label": "Vehicle",
+          "kind": "select",
+          "source": "vehicles"
+        },
+        {
+          "key": "p_maintenance_type",
+          "label": "Type",
+          "kind": "choice",
+          "source": "routine_service|oil_change|tyre_replacement|engine_repair|brake_service|inspection|other"
+        },
+        {
+          "key": "p_description",
+          "label": "Description",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_scheduled_date",
+          "label": "Scheduled date",
+          "kind": "date",
+          "source": ""
+        }
+      ],
+      "request": true
+    }
+  ],
+  "logistics": [
+    {
+      "title": "Assign order delivery",
+      "rpc": "assign_delivery",
+      "permission": "logistics.deliveries.assign",
+      "fields": [
+        {
+          "key": "p_order_id",
+          "label": "Order",
+          "kind": "select",
+          "source": "orders"
+        },
+        {
+          "key": "p_vehicle_id",
+          "label": "Vehicle",
+          "kind": "select",
+          "source": "vehicles"
+        },
+        {
+          "key": "p_driver_id",
+          "label": "Driver user UUID",
+          "kind": "text",
+          "source": ""
+        }
+      ],
+      "request": true
+    },
+    {
+      "title": "Update delivery",
+      "rpc": "update_delivery_status",
+      "permission": "logistics.deliveries.update",
+      "fields": [
+        {
+          "key": "p_delivery_id",
+          "label": "Delivery",
+          "kind": "select",
+          "source": "deliveries"
+        },
+        {
+          "key": "p_new_status",
+          "label": "Status",
+          "kind": "choice",
+          "source": "accepted|in_transit|delivered|failed|cancelled"
+        },
+        {
+          "key": "p_recipient_name",
+          "label": "Recipient",
+          "kind": "optional",
+          "source": ""
+        },
+        {
+          "key": "p_proof_reference",
+          "label": "Proof reference",
+          "kind": "optional",
+          "source": ""
+        },
+        {
+          "key": "p_failure_reason",
+          "label": "Failure reason",
+          "kind": "optional",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Finalize delivery",
+      "rpc": "finalize_delivery",
+      "permission": "logistics.deliveries.update",
+      "fields": [
+        {
+          "key": "p_delivery_id",
+          "label": "Delivery",
+          "kind": "select",
+          "source": "deliveries"
+        }
+      ],
+      "request": true
+    }
+  ],
+  "staff": [
+    {
+      "title": "Register existing account",
+      "rpc": "register_staff_member",
+      "permission": "staff.create",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_user_id",
+          "label": "Existing user UUID",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_employee_code",
+          "label": "Employee code",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_job_title",
+          "label": "Job title",
+          "kind": "text",
+          "source": ""
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Assign role",
+      "rpc": "assign_staff_role",
+      "permission": "roles.assign",
+      "fields": [
+        {
+          "key": "p_branch_id",
+          "label": "Farm branch",
+          "kind": "select",
+          "source": "branches"
+        },
+        {
+          "key": "p_user_id",
+          "label": "User UUID",
+          "kind": "text",
+          "source": ""
+        },
+        {
+          "key": "p_role_code",
+          "label": "Role",
+          "kind": "choice",
+          "source": "admin|inventory|sales|finance|delivery"
+        }
+      ],
+      "request": false
+    },
+    {
+      "title": "Change staff status",
+      "rpc": "update_staff_status",
+      "permission": "staff.update",
+      "fields": [
+        {
+          "key": "p_staff_id",
+          "label": "Staff",
+          "kind": "select",
+          "source": "staff"
+        },
+        {
+          "key": "p_new_status",
+          "label": "Status",
+          "kind": "choice",
+          "source": "active|inactive|suspended|terminated"
+        }
+      ],
+      "request": false
+    }
+  ]
+};
+
+operations.staff=[...(operations.staff??[]),{title:"Record attendance (present)",rpc:"bff_mark_present",permission:"staff.attendance",request:false,fields:[{key:"p_staff_id",label:"Employee",kind:"select",source:"staff"},{key:"p_date",label:"Attendance date",kind:"date",source:""}]}];
+operations.settings=[{title:"Update branch contact details",rpc:"bff_update_branch_contact",permission:"settings.manage",request:false,fields:[{key:"p_branch_id",label:"Branch",kind:"select",source:"branches"},{key:"p_name",label:"Branch name",kind:"text",source:""},{key:"p_address",label:"Address",kind:"optional",source:""},{key:"p_phone",label:"Phone",kind:"optional",source:""},{key:"p_email",label:"Email",kind:"optional",source:""}]}];
+
+=== .\src\lib\dashboard\modules.ts ===
+export const modules = [
+ {slug:"piggery",label:"Piggery",permission:"production.view",table:"pig_batches",columns:["batch_code","breed","current_population","status"]},
+ {slug:"poultry",label:"Poultry",permission:"production.view",table:"poultry_batches",columns:["batch_code","bird_type","current_population","status"]},
+ {slug:"crops",label:"Crop production",permission:"production.view",table:"planting_cycles",columns:["cycle_code","crop_name","planting_date","status"]},
+ {slug:"feed-production",label:"Feed Production",permission:"production.view",table:"feed_production_batches",columns:["batch_code","production_date","feed_type","output_quantity_kg","status"]},
+ {slug:"inventory",label:"Inventory",permission:"inventory.view",table:"inventory",columns:["product_id","quantity_on_hand","quantity_reserved","quantity_available"]},
+ {slug:"sales",label:"Sales",permission:"sales.view",table:"sales",columns:["sale_number","sale_type","total_amount","sold_at"]},
+ {slug:"orders",label:"Orders",permission:"orders.view",table:"orders",columns:["order_number","status","payment_status","total_amount"]},
+ {slug:"bookings",label:"Egg bookings",permission:"bookings.view",table:"bookings",columns:["booking_number","requested_crates","fulfilled_crates","status"]},
+ {slug:"finance",label:"Finance",permission:"finance.view",table:"finance_records",columns:["record_type","description","amount","transaction_date"]},
+ {slug:"payments/claims",label:"Payment Verification",permission:"payments.verify",table:"customer_payment_claims",columns:["status","amount","method","created_at"]},
+ {slug:"logistics",label:"Deliveries",permission:"logistics.deliveries.view",table:"deliveries",columns:["delivery_number","status","scheduled_at","delivered_at"]},
+ {slug:"vehicles",label:"Vehicles",permission:"vehicles.view",table:"vehicles",columns:["registration_number","vehicle_name","vehicle_type","status"]},
+ {slug:"staff",label:"Staff",permission:"staff.view",table:"staff",columns:["employee_code","job_title","employment_status","date_hired"]},
+ {slug:"settings",label:"Settings",permission:"settings.manage",table:"branches",columns:["name","code","address","phone","email"]},
+] as const;
+
+=== .\src\lib\dashboard\access.ts ===
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/auth/session";
+import { modules } from "./modules";
+
+export async function dashboardAccess() {
+  const account = await requireStaff();
+  const db = await createClient();
+
+  const { data: roles, error: rolesError } =
+    await db.rpc("get_my_roles");
+
+  if (rolesError) {
+    console.error("[Beemy] Unable to load roles:", rolesError.message);
+    throw new Error("Unable to load roles");
+  }
+
+  const owner = account.roles.includes("owner");
+
+  const branches = [
+    ...new Set(
+      (roles ?? []).flatMap((role) =>
+        role.branch_id ? [role.branch_id] : []
+      )
+    ),
+  ];
+
+  async function allowed(permission: string) {
+    const scopes = owner ? [undefined] : branches;
+
+    for (const branch of scopes) {
+      const { data, error } = await db.rpc(
+        "has_permission",
+        branch
+          ? {
+              required_permission: permission,
+              target_branch: branch,
+            }
+          : {
+              required_permission: permission,
+            }
+      );
+
+      if (error) {
+        const errorDetails = [
+          `Permission: ${permission}`,
+          `Branch: ${branch ?? "GLOBAL"}`,
+          `Code: ${error.code ?? "UNKNOWN"}`,
+          `Message: ${error.message ?? "UNKNOWN"}`,
+          `Details: ${error.details ?? "NONE"}`,
+          `Hint: ${error.hint ?? "NONE"}`,
+        ].join("\n");
+
+        throw new Error(
+          `Beemy permission validation failed:\n${errorDetails}`
+        );
+      }
+
+      if (data === true) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  const visible = (
+    await Promise.all(
+      modules.map(async (module) => ({
+        module,
+        allowed: await allowed(module.permission),
+      }))
+    )
+  )
+    .filter((item) => item.allowed)
+    .map((item) => item.module);
+
+  return {
+    account,
+    db,
+    visible,
+    allowed,
+  };
+}
+
+=== .\src\lib\dashboard\operation-options.ts ===
+import "server-only";
+import {createClient} from "@/lib/supabase/server";
+import type {Options} from "@/components/dashboard/operations";
+const sources={branches:"name",pig_batches:"batch_code",poultry_batches:"batch_code",planting_cycles:"cycle_code",products:"name",expense_categories:"name",orders:"order_number",bookings:"booking_number",booking_allocations:"allocated_crates",vehicles:"registration_number",deliveries:"delivery_number",staff:"employee_code"} as const;
+export async function operationOptions(keys:string[]):Promise<Options>{const db=await createClient();const entries=await Promise.all([...new Set(keys)].map(async key=>{if(!(key in sources))return [key,[]] as const;const table=key as keyof typeof sources;const label=sources[table];const {data}=await db.from(table).select(`id,${label}`).limit(1000);const rows=(data??[]) as unknown as Record<string,unknown>[];return [key,rows.map(row=>({id:String(row.id),label:`${String(row[label])} Â· ${String(row.id).slice(0,8)}`}))] as const;}));return Object.fromEntries(entries);}
+
+=== .\src\lib\supabase\server.ts ===
+import "server-only";
+
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import type { Database } from "@/types/database.types";
+
+export async function createClient() {
+  const cookieStore = await cookies();
+
+  return createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(
+              ({ name, value, options }) =>
+                cookieStore.set(name, value, options)
+            );
+          } catch {
+            // Server Components cannot modify cookies.
+            // Session refresh will be handled by the proxy.
+          }
+        },
+      },
+    }
+  );
+}
+
+=== .\src\proxy.ts ===
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/types/database.types";
+
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => {
+            request.cookies.set(name, value);
+          });
+
+          response = NextResponse.next({ request });
+
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+        },
+      },
+    }
+  );
+
+  await supabase.auth.getClaims();
+
+  response.headers.set("Cache-Control", "private, no-store");
+
+  return response;
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
+};
+
+
