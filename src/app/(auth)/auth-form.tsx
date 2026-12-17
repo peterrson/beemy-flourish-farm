@@ -159,12 +159,21 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
       <form action={action} className="space-y-5">
         {mode === "register" && (
-          <FormField
-            label="Full name"
-            name="fullName"
-            placeholder="Enter your full name"
-            autoComplete="name"
-          />
+          <>
+            <FormField
+              label="Full name"
+              name="fullName"
+              placeholder="Enter your full name"
+              autoComplete="name"
+            />
+            <FormField
+              label="Phone number"
+              name="phone"
+              type="tel"
+              placeholder="e.g. 08012345678"
+              autoComplete="tel"
+            />
+          </>
         )}
 
         {mode !== "reset" && (
