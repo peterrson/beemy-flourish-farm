@@ -32,9 +32,12 @@ export default function Home() {
             <a href="#shop" className="hover:text-[#8B7433] transition">Shop</a>
             <a href="#contact" className="hover:text-[#8B7433] transition">Contact</a>
           </nav>
-          <div className="flex items-center gap-4">
-            <Link href="/login" className="rounded-xl bg-[#008000] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-green-900/10 transition hover:bg-[#006600]">
-              Staff Login
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="text-sm font-semibold text-[#008000] hover:underline">
+              Login
+            </Link>
+            <Link href="/register" className="rounded-xl bg-[#008000] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-green-900/10 transition hover:bg-[#006600]">
+              Register
             </Link>
           </div>
         </div>
