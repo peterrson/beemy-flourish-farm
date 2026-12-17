@@ -144,6 +144,18 @@ async function ModuleContent({ params }: { params: Promise<{ module: string }> }
         <Operations items={operations[slug]} options={options} />
       )}
 
+      {slug === "settings" && (
+        <section className="rounded-2xl border border-[#dce6d8] bg-white p-6">
+          <h2 className="text-xl font-bold mb-2">Payment & Bank Settings</h2>
+          <p className="text-sm text-gray-500 mb-4">
+            Manage bank transfer details, cash instructions, and receiving accounts. Customers see these when paying for orders or bookings.
+          </p>
+          <a href="/dashboard/settings/payments" className="inline-flex items-center gap-2 rounded-xl bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0B3D0B]">
+            Open Payment Settings
+          </a>
+        </section>
+      )}
+
       {slug === "feed-production" && feedData && (
         <FeedProductionForm 
           branches={feedData.branches} 
